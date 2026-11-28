@@ -75,9 +75,18 @@ services:
         limits:
           memory: 1G
 
-  # Watchtower automatically updates the containers
+  # Watchtower automatically updates the containers labelled
+  # com.centurylinklabs.watchtower.enable (AUTO_UPDATE, default true).
+  # DEPLOY-WATCHTOWER-MUTABLE-IMAGE-1: it pulls the MUTABLE :main tag hourly
+  # onto the host that holds this node's TSS shares, so whoever can push that
+  # tag runs code beside the keys within the hour. Mainnet releases currently
+  # rely on it to roll the fleet, so it stays on by default; a key-holding
+  # operator who wants every update to be a deliberate act sets AUTO_UPDATE=false
+  # and pins `image:` above by digest (ghcr.io/vsc-eco/go-vsc-node@sha256:...).
+  # Watchtower itself mounts the Docker socket (root on this host), so its own
+  # image is pinned to a release, not :latest.
   watchtower:
-    image: containrrr/watchtower
+    image: containrrr/watchtower:1.7.1
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     command: --label-enable --interval 3600 --cleanup
@@ -88,7 +97,13 @@ services:
   btcd:
     image: bitcoin/bitcoin:29.3
     container_name: vsc-btcd
-    command: -rpcuser=vsc-node-user -rpcpassword=vsc-node-pass -rpcallowip=0.0.0.0/0 -rpcbind=0.0.0.0 -prune=550 -dbcache=2048 -server=1 -listen=1
+    # BTC-RPC-OPEN-BIND-1: RPC is for the node on this compose network only.
+    # rpcallowip was 0.0.0.0/0 (any source) with well-known credentials, so an
+    # operator who published 8332 (or put this host on a shared network) handed
+    # out bitcoind RPC. Allow only private (container-network) source ranges,
+    # and NEVER publish 8332. Credentials stay as the node's config expects;
+    # change both together if you change them.
+    command: -rpcuser=vsc-node-user -rpcpassword=vsc-node-pass -rpcallowip=172.16.0.0/12 -rpcallowip=10.0.0.0/8 -rpcallowip=192.168.0.0/16 -rpcbind=0.0.0.0 -prune=550 -dbcache=2048 -server=1 -listen=1
     restart: always
     volumes:
       - ./.btc-data:/home/bitcoin/.bitcoin
