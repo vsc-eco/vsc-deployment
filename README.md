@@ -113,6 +113,8 @@ You can disable automatic updates by setting the environment variable `AUTO_UPDA
 
 If you do turn automatic updates off, pin `image:` in `docker-compose.yml` to a digest (`ghcr.io/vsc-eco/go-vsc-node@sha256:...`) and update deliberately with `git pull && docker compose pull && docker compose up -d`.
 
+To roll back an update, pin `image:` to the previous digest listed at <https://github.com/vsc-eco/go-vsc-node/pkgs/container/go-vsc-node/versions> and run `docker compose up -d`. Old images are not kept on the host: `:main` is rebuilt on every merge, so keeping them would fill the disk.
+
 #### Image moved to GitHub Container Registry
 
 The node image is now published as `ghcr.io/vsc-eco/go-vsc-node:main`, built by GitHub Actions in [vsc-eco/go-vsc-node](https://github.com/vsc-eco/go-vsc-node). The old `vscnetwork/go-vsc-node` image on Docker Hub is no longer updated, and automatic updates cannot switch you over by themselves. If your node was set up before this change, run once:

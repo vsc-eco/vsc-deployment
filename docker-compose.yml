@@ -15,6 +15,8 @@ services:
   go-vsc-node: # name of the service
     image: ghcr.io/vsc-eco/go-vsc-node:main # mainnet
     # image: ghcr.io/vsc-eco/go-vsc-node:develop # testnet
+    # With AUTO_UPDATE=false, pin `image:` by digest (README): `always` then
+    # re-pulls that same image, never a newer :main.
     pull_policy: always
     container_name: go-vsc-node # what to label the container for docker ps
     restart: always # restart if failed, until we stop it ourselves
@@ -68,8 +70,8 @@ services:
       options:
         max-file: "5"
         max-size: "5m"
-    labels:
-      - "com.centurylinklabs.watchtower.enable=${AUTO_UPDATE:-true}"
+    # Not auto-updated: the version is pinned above on purpose and moves with
+    # this file (DEPLOY-AUTOUPDATE-RESIDUALS-1).
     deploy:
       resources:
         limits:
@@ -84,9 +86,14 @@ services:
   # operator who wants every update to be a deliberate act sets AUTO_UPDATE=false
   # and pins `image:` above by digest (ghcr.io/vsc-eco/go-vsc-node@sha256:...).
   # Watchtower itself mounts the Docker socket (root on this host), so its own
-  # image is pinned to a release, not :latest.
+  # image is pinned by digest. containrrr/watchtower is archived (last release
+  # 1.7.1, 2023-11); this is its maintained fork, same flags and labels
+  # (DEPLOY-AUTOUPDATE-RESIDUALS-1). --cleanup stays: :main is rebuilt on every
+  # merge, so keeping old images fills the disk. To roll back, pin `image:`
+  # above to the previous digest from
+  # https://github.com/vsc-eco/go-vsc-node/pkgs/container/go-vsc-node/versions
   watchtower:
-    image: containrrr/watchtower:1.7.1
+    image: ghcr.io/nicholas-fedor/watchtower:1.24.3@sha256:849df619799241d19611336404e47d6a1c38373b1da5210aaaa1c3abd70d4187
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     command: --label-enable --interval 3600 --cleanup
