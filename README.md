@@ -6,14 +6,13 @@ Protocol documentation lives at [docs.magiprotocol.com](https://docs.magiprotoco
 
 ### What gets deployed
 
-`docker compose up -d` starts three containers, plus `watchtower` if you opt in to automatic updates:
+`docker compose up -d` starts three containers:
 
 | Service        | What it does                                               | Published on                                        |
 | -------------- | ---------------------------------------------------------- | --------------------------------------------------- |
 | `go-vsc-node`  | the node itself                                            | `10720` TCP + UDP (libp2p, public), `127.0.0.1:8080` (GraphQL) |
 | `mongo`        | node state database                                        | `127.0.0.1:27021`                                   |
 | `btcd`         | pruned Bitcoin Core instance the node reads the BTC chain from | nothing — reachable only inside the compose network |
-| `watchtower`   | hourly node updates, off by default ([opt-in](#maintenance)) | nothing                                             |
 
 ### Requirements
 
@@ -117,26 +116,19 @@ This downloads the newest node image and, if there is a new one, restarts the no
 
 Old images stay on the disk after an update. `docker image prune -f` removes the ones that no container uses.
 
-Automatic updates are off by default. To turn them on, for example on a testnet node, add these two lines to a file named `.env` in this folder and run `docker compose up -d`:
+There are no automatic updates: this server holds a share of the bridge keys, so every update is a deliberate step by you. Earlier versions of this repository included a `watchtower` container for that. If it is still running (`docker ps`), remove it once with:
 
 ```sh
-COMPOSE_PROFILES=auto-update
-AUTO_UPDATE=true
+docker compose up -d --remove-orphans
 ```
 
-Keep them off on a mainnet witness: that server holds a share of the bridge keys, and an automatic update runs whatever was published last.
-
-Watchtower only runs when you opt in like this. If it is still running from an earlier setup, `docker compose up -d` does not remove it. Remove it once with:
-
-```sh
-docker compose rm -sf watchtower
-```
+Like any `up -d`, this also updates the node. An `AUTO_UPDATE` line in your `.env` no longer has any effect.
 
 To roll back an update, pin `image:` to the previous digest listed at <https://github.com/vsc-eco/go-vsc-node/pkgs/container/go-vsc-node/versions> and run `docker compose up -d`.
 
 #### Image moved to GitHub Container Registry
 
-The node image is now published as `ghcr.io/vsc-eco/go-vsc-node:main`, built by GitHub Actions in [vsc-eco/go-vsc-node](https://github.com/vsc-eco/go-vsc-node). The old `vscnetwork/go-vsc-node` image on Docker Hub is no longer updated, and automatic updates cannot switch you over by themselves. If your node was set up before this change, run once:
+The node image is now published as `ghcr.io/vsc-eco/go-vsc-node:main`, built by GitHub Actions in [vsc-eco/go-vsc-node](https://github.com/vsc-eco/go-vsc-node). The old `vscnetwork/go-vsc-node` image on Docker Hub is no longer updated. If your node was set up before this change, run once:
 
 ```sh
 git pull

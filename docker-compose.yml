@@ -43,8 +43,6 @@ services:
       options:
         max-file: "5"
         max-size: "10m"
-    labels:
-      - "com.centurylinklabs.watchtower.enable=${AUTO_UPDATE:-false}"
     deploy:
       resources:
         limits:
@@ -70,38 +68,10 @@ services:
       options:
         max-file: "5"
         max-size: "5m"
-    # Not auto-updated: the version is pinned above on purpose and moves with
-    # this file (DEPLOY-AUTOUPDATE-RESIDUALS-1).
     deploy:
       resources:
         limits:
           memory: 1G
-
-  # Watchtower automatically updates the containers labelled
-  # com.centurylinklabs.watchtower.enable (AUTO_UPDATE, default false).
-  # DEPLOY-WATCHTOWER-MUTABLE-IMAGE-1: it pulls the MUTABLE :main tag hourly
-  # onto the host that holds this node's TSS shares, so whoever can push that
-  # tag runs code beside the keys within the hour. So it is off by default and
-  # every update is a deliberate act of the operator: `docker compose up -d`.
-  # The profile keeps the container from being created at all unless the operator
-  # opts in: even an idle Watchtower holds the Docker socket. Opting in takes both
-  # COMPOSE_PROFILES=auto-update and AUTO_UPDATE=true in .env (README).
-  # Watchtower itself mounts the Docker socket (root on this host), so its own
-  # image is pinned by digest. containrrr/watchtower is archived (last release
-  # 1.7.1, 2023-11); this is its maintained fork, same flags and labels
-  # (DEPLOY-AUTOUPDATE-RESIDUALS-1). --cleanup stays: :main is rebuilt on every
-  # merge, so keeping old images fills the disk. To roll back, pin `image:`
-  # above to the previous digest from
-  # https://github.com/vsc-eco/go-vsc-node/pkgs/container/go-vsc-node/versions
-  watchtower:
-    profiles: ["auto-update"]
-    image: ghcr.io/nicholas-fedor/watchtower:1.24.3@sha256:849df619799241d19611336404e47d6a1c38373b1da5210aaaa1c3abd70d4187
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    command: --label-enable --interval 3600 --cleanup
-    environment:
-      - DOCKER_API_VERSION=1.44
-    restart: always
 
   btcd:
     image: bitcoin/bitcoin:29.3
