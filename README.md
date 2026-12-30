@@ -13,7 +13,7 @@ Protocol documentation lives at [docs.magiprotocol.com](https://docs.magiprotoco
 | `go-vsc-node`  | the node itself                                            | `10720` TCP + UDP (libp2p, public), `127.0.0.1:8080` (GraphQL) |
 | `mongo`        | node state database                                        | `127.0.0.1:27021`                                   |
 | `btcd`         | pruned Bitcoin Core instance the node reads the BTC chain from | nothing — reachable only inside the compose network |
-| `watchtower`   | pulls new images for the labelled containers once an hour  | nothing                                             |
+| `watchtower`   | hourly node updates, only with `AUTO_UPDATE=true`          | nothing                                             |
 
 ### Requirements
 
@@ -107,13 +107,19 @@ Everything else under `data/` (`vsc-db`, `badger`, `badger-provider`, `.btc-data
 
 ### Maintenance
 
-The node is designed to self-update as necessary. However, on rare occasions, the deployment configuration may require manual updates not covered by automatic updates. Should such a situation arise, we will inform the community through our usual communication channels [discord](http://discord.gg/yvGXZsQTU6) and [twitter](https://twitter.com/vsc_eco).
+You update the node yourself. We announce every new version on [discord](http://discord.gg/yvGXZsQTU6) and [twitter](https://twitter.com/vsc_eco). Please update soon after that, because the network can only switch to a new version when enough nodes run it. In this folder, run:
 
-You can disable automatic updates by setting the environment variable `AUTO_UPDATE` to _false_. However, we recommend to keep this feature enabled to ensure the node is always up-to-date. In our rapidly evolving ecosystem, it's crucial to keep the node updated for optimal network health.
+```sh
+docker compose up -d
+```
 
-If you do turn automatic updates off, pin `image:` in `docker-compose.yml` to a digest (`ghcr.io/vsc-eco/go-vsc-node@sha256:...`) and update deliberately with `git pull && docker compose pull && docker compose up -d`.
+This downloads the newest node image and, if there is a new one, restarts the node on it. That happens whenever you run this command, also without an announcement. A reboot or `docker compose restart` does not update anything. If the announcement says that this repository changed too, run `git pull` first.
 
-To roll back an update, pin `image:` to the previous digest listed at <https://github.com/vsc-eco/go-vsc-node/pkgs/container/go-vsc-node/versions> and run `docker compose up -d`. Old images are not kept on the host: `:main` is rebuilt on every merge, so keeping them would fill the disk.
+Old images stay on the disk after an update. `docker image prune -f` removes the ones that no container uses.
+
+Automatic updates are off by default. To turn them on, for example on a testnet node, add the line `AUTO_UPDATE=true` to a file named `.env` in this folder and run `docker compose up -d`. Keep them off on a mainnet witness: that server holds a share of the bridge keys, and an automatic update runs whatever was published last.
+
+To roll back an update, pin `image:` to the previous digest listed at <https://github.com/vsc-eco/go-vsc-node/pkgs/container/go-vsc-node/versions> and run `docker compose up -d`.
 
 #### Image moved to GitHub Container Registry
 
