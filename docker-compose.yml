@@ -15,8 +15,8 @@ services:
   go-vsc-node: # name of the service
     image: ghcr.io/vsc-eco/go-vsc-node:main # mainnet
     # image: ghcr.io/vsc-eco/go-vsc-node:develop # testnet
-    # With AUTO_UPDATE=false, pin `image:` by digest (README): `always` then
-    # re-pulls that same image, never a newer :main.
+    # `always`: `docker compose up -d` pulls the newest :main, so it is also the
+    # update command (README). To stay on one build, pin `image:` by digest.
     pull_policy: always
     container_name: go-vsc-node # what to label the container for docker ps
     restart: always # restart if failed, until we stop it ourselves
@@ -44,7 +44,7 @@ services:
         max-file: "5"
         max-size: "10m"
     labels:
-      - "com.centurylinklabs.watchtower.enable=${AUTO_UPDATE:-true}"
+      - "com.centurylinklabs.watchtower.enable=${AUTO_UPDATE:-false}"
     deploy:
       resources:
         limits:
@@ -78,13 +78,12 @@ services:
           memory: 1G
 
   # Watchtower automatically updates the containers labelled
-  # com.centurylinklabs.watchtower.enable (AUTO_UPDATE, default true).
+  # com.centurylinklabs.watchtower.enable (AUTO_UPDATE, default false).
   # DEPLOY-WATCHTOWER-MUTABLE-IMAGE-1: it pulls the MUTABLE :main tag hourly
   # onto the host that holds this node's TSS shares, so whoever can push that
-  # tag runs code beside the keys within the hour. Mainnet releases currently
-  # rely on it to roll the fleet, so it stays on by default; a key-holding
-  # operator who wants every update to be a deliberate act sets AUTO_UPDATE=false
-  # and pins `image:` above by digest (ghcr.io/vsc-eco/go-vsc-node@sha256:...).
+  # tag runs code beside the keys within the hour. So it is off by default and
+  # every update is a deliberate act of the operator: `docker compose up -d`.
+  # With AUTO_UPDATE off, Watchtower runs but updates nothing.
   # Watchtower itself mounts the Docker socket (root on this host), so its own
   # image is pinned by digest. containrrr/watchtower is archived (last release
   # 1.7.1, 2023-11); this is its maintained fork, same flags and labels
