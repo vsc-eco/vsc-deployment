@@ -83,7 +83,9 @@ services:
   # onto the host that holds this node's TSS shares, so whoever can push that
   # tag runs code beside the keys within the hour. So it is off by default and
   # every update is a deliberate act of the operator: `docker compose up -d`.
-  # With AUTO_UPDATE off, Watchtower runs but updates nothing.
+  # The profile keeps the container from being created at all unless the operator
+  # opts in: even an idle Watchtower holds the Docker socket. Opting in takes both
+  # COMPOSE_PROFILES=auto-update and AUTO_UPDATE=true in .env (README).
   # Watchtower itself mounts the Docker socket (root on this host), so its own
   # image is pinned by digest. containrrr/watchtower is archived (last release
   # 1.7.1, 2023-11); this is its maintained fork, same flags and labels
@@ -92,6 +94,7 @@ services:
   # above to the previous digest from
   # https://github.com/vsc-eco/go-vsc-node/pkgs/container/go-vsc-node/versions
   watchtower:
+    profiles: ["auto-update"]
     image: ghcr.io/nicholas-fedor/watchtower:1.24.3@sha256:849df619799241d19611336404e47d6a1c38373b1da5210aaaa1c3abd70d4187
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
